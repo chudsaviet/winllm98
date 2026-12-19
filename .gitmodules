@@ -2,3 +2,7 @@
 	path = documentation/win32
 	url = https://github.com/MicrosoftDocs/win32.git
 	shallow = true
+[submodule "documentation/rust-book"]
+	path = documentation/rust-book
+	url = https://github.com/rust-lang/book.git
+	shallow = true

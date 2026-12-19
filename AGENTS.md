@@ -123,6 +123,8 @@ tools/
   win98_imports.txt  allowlist (DLL!Function per line)
 documentation/
   win32/           git submodule: MicrosoftDocs/win32 (Win32 API docs, Markdown). Read-only.
+  rust-book/       git submodule: rust-lang/book ("The Rust Programming Language", src/*.md). Read-only.
+                   It teaches std Rust; our no_std, no-fmt, no-panic rules still win.
 build/ target/     output (git-ignored)
 ```
 
