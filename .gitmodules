@@ -22,3 +22,11 @@
 	path = documentation/bstr
 	url = https://github.com/BurntSushi/bstr.git
 	shallow = true
+[submodule "documentation/beej-c"]
+	path = documentation/beej-c
+	url = https://github.com/beejjorgensen/bgc.git
+	shallow = true
+[submodule "documentation/beej-net"]
+	path = documentation/beej-net
+	url = https://github.com/beejjorgensen/bgnet.git
+	shallow = true
