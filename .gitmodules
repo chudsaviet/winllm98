@@ -6,3 +6,19 @@
 	path = documentation/rust-book
 	url = https://github.com/rust-lang/book.git
 	shallow = true
+[submodule "documentation/proptest"]
+	path = documentation/proptest
+	url = https://github.com/proptest-rs/proptest.git
+	shallow = true
+[submodule "documentation/encoding_rs"]
+	path = documentation/encoding_rs
+	url = https://github.com/hsivonen/encoding_rs.git
+	shallow = true
+[submodule "documentation/serde_json"]
+	path = documentation/serde_json
+	url = https://github.com/serde-rs/json.git
+	shallow = true
+[submodule "documentation/bstr"]
+	path = documentation/bstr
+	url = https://github.com/BurntSushi/bstr.git
+	shallow = true

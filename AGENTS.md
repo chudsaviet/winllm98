@@ -125,6 +125,10 @@ documentation/
   win32/           git submodule: MicrosoftDocs/win32 (Win32 API docs, Markdown). Read-only.
   rust-book/       git submodule: rust-lang/book ("The Rust Programming Language", src/*.md). Read-only.
                    It teaches std Rust; our no_std, no-fmt, no-panic rules still win.
+  proptest/ encoding_rs/ serde_json/ bstr/
+                   git submodules: source + docs of the test crates, pinned to the
+                   tags matching Cargo.lock (proptest also has its book in book/src).
+                   Bump the tag when bumping the crate. Read-only.
 build/ target/     output (git-ignored)
 ```
 
@@ -158,6 +162,9 @@ build/ target/     output (git-ignored)
      request bodies must parse, and it builds llama-server-like test chunks.
    - `bstr` — wrap `&[u8]` in `BStr` in `assert_eq!` so failures print text,
      not byte lists.
+   Their source and docs are in `documentation/<crate>/` (README, rustdoc
+   comments in `src/`, proptest's book in `documentation/proptest/book/src/`);
+   read them there instead of guessing APIs from memory.
    **No floating
    point anywhere** (`f32`/`f64` forbidden; temperature is `temperature_x100: i32`;
    JSON numbers are parsed as integers). Avoid `u64`/`i64` in hot paths and never
