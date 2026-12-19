@@ -10,7 +10,8 @@
 #   apt:    MinGW-w64 i686 cross toolchain (linker, windres, objdump), make,
 #           python3, xvfb, wine (+ 32-bit wine), imagemagick + xclip (screenshots
 #           and clipboard checks in later steps), rustup
-#   rustup: nightly toolchain with rust-src (needed for -Zbuild-std) and clippy
+#   rustup: the nightly pinned in rust-toolchain.toml, with rust-src (needed for
+#           -Zbuild-std) and clippy
 set -euo pipefail
 
 say()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
@@ -69,8 +70,13 @@ else
     . "$HOME/.cargo/env"
 fi
 
-say "Installing Rust nightly + rust-src + clippy"
-rustup toolchain install nightly --profile minimal --component rust-src,clippy
+# The exact nightly comes from rust-toolchain.toml (never a floating "nightly":
+# -Zbuild-std and JSON target specs change between nightlies).
+cd "$(dirname "$0")/.."
+export TOOLCHAIN; TOOLCHAIN=$(sed -n 's/^channel *= *"\(nightly-[0-9-]*\)".*/\1/p' rust-toolchain.toml)
+[ -n "$TOOLCHAIN" ] || die "no pinned nightly-YYYY-MM-DD channel in rust-toolchain.toml"
+say "Installing Rust $TOOLCHAIN + rust-src + clippy"
+rustup toolchain install "$TOOLCHAIN" --profile minimal --component rust-src,clippy
 
 # --- 4. Verify ---------------------------------------------------------------
 say "Verifying"
@@ -91,10 +97,10 @@ check "make"        make --version
 check "python3"     python3 --version
 check "xvfb-run"    sh -c 'command -v xvfb-run'
 check "wine"        wine --version
-check "rustc"       rustc +nightly -V
-check "cargo"       cargo +nightly -V
-check "rust-src"    sh -c 'rustup component list --toolchain nightly --installed | grep -x "rust-src"'
-check "clippy"      sh -c 'rustup component list --toolchain nightly --installed | grep "^clippy"'
+check "rustc"       rustc +"$TOOLCHAIN" -V
+check "cargo"       cargo +"$TOOLCHAIN" -V
+check "rust-src"    sh -c 'rustup component list --toolchain $TOOLCHAIN --installed | grep -x "rust-src"'
+check "clippy"      sh -c 'rustup component list --toolchain $TOOLCHAIN --installed | grep "^clippy"'
 
 # Wine must actually start a 32-bit Windows program. Build a 2 KB test EXE with
 # the cross compiler and run it headless in a throwaway prefix.

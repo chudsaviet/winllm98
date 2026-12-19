@@ -63,7 +63,7 @@ the user to run it — don't run it yourself, it needs sudo. Manual equivalent:
 sudo apt install gcc-mingw-w64-i686 binutils-mingw-w64-i686 make python3 xvfb
 sudo dpkg --add-architecture i386 && sudo apt update && sudo apt install wine wine32
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-rustup toolchain install nightly --component rust-src,clippy
+rustup toolchain install nightly-2026-12-18 --component rust-src,clippy  # = rust-toolchain.toml
 ```
 
 Commands (all must work from the repo root):
