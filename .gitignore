@@ -1,0 +1,5 @@
+build/
+target/
+*.log
+/winllm98.ini
+/chats/

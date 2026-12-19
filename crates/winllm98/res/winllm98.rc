@@ -1,0 +1,50 @@
+#include "resource.h"
+
+#pragma code_page(1251)
+
+IDR_MAINMENU MENU
+BEGIN
+    POPUP "&File"
+    BEGIN
+        MENUITEM "&New chat\tCtrl+N", ID_FILE_NEW
+        MENUITEM SEPARATOR
+        MENUITEM "E&xit", ID_FILE_EXIT
+    END
+    POPUP "&Edit"
+    BEGIN
+        MENUITEM "&Copy last reply\tCtrl+Shift+C", ID_EDIT_COPY
+    END
+    POPUP "&Settings"
+    BEGIN
+        MENUITEM "&Server\x85", ID_SETTINGS_SERVER
+    END
+    POPUP "&Help"
+    BEGIN
+        MENUITEM "&About", ID_HELP_ABOUT
+    END
+END
+
+IDR_MAINACCEL ACCELERATORS
+BEGIN
+    "N", ID_FILE_NEW, VIRTKEY, CONTROL
+    "C", ID_EDIT_COPY, VIRTKEY, CONTROL, SHIFT
+END
+
+1 VERSIONINFO
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription", "WinLLM98"
+            VALUE "FileVersion", "0.1.0.0"
+            VALUE "ProductVersion", "0.1.0.0"
+            VALUE "ProductName", "WinLLM98"
+            VALUE "LegalCopyright", "MIT"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

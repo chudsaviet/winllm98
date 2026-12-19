@@ -1,0 +1,12 @@
+[package]
+name = "winllm98"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+llmcore = { path = "../llmcore" }
+
+[[bin]]
+name = "winllm98"
+test = false
+bench = false

@@ -1,0 +1,6 @@
+[package]
+name = "llmcore"
+version.workspace = true
+edition.workspace = true
+
+[lib]

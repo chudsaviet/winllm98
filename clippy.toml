@@ -1,0 +1,2 @@
+# Intentionally minimal: per-module lint policies live in the crate sources
+# (llmcore denies float_arithmetic and indexing_slicing).
