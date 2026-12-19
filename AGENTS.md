@@ -26,7 +26,7 @@ Targets (treat these as requirements):
 | EXE size | ≤ 64 KB stripped (goal ≤ 48 KB) |
 | Memory at idle | ≤ 1.5 MB private |
 | Memory with long chat (200 KB of text) | ≤ 4 MB private |
-| Dependencies | only system DLLs: kernel32, user32, gdi32, wsock32 (comdlg32 only if a step says so). **No crates** from crates.io. |
+| Dependencies | only system DLLs: kernel32, user32, gdi32, wsock32 (comdlg32 only if a step says so). **No crates** from crates.io in shipped code (test-only dev-dependencies are allowed, see Hard rule 1). |
 | Languages | Russian, Ukrainian, Belarusian + English, displayed in CP1251 |
 | Network | plain HTTP/1.1 over TCP (no TLS, ever — llama-server runs on the LAN) |
 
@@ -131,8 +131,17 @@ build/ target/     output (git-ignored)
 ## Hard rules
 
 1. **Rust 2024 edition, `no_std` everywhere outside `crates/llmcore/tests/`.**
-   No `std`, no crates.io dependencies (not even `windows-sys`/`libc` — FFI is
-   hand-written in `sys.rs`, which keeps every import auditable). **No floating
+   No `std`, no crates.io dependencies in shipped code (not even
+   `windows-sys`/`libc` — FFI is hand-written in `sys.rs`, which keeps every
+   import auditable). **Exception — testing on the host:** well-maintained,
+   modern crates may be used as `[dev-dependencies]` (or in separate
+   host-only tools such as a `fuzz/` crate) for tests that run on the
+   development machine, e.g. `proptest`/`quickcheck` for randomized and
+   split-input parser tests, `cargo-fuzz`/`libfuzzer-sys`, `pretty_assertions`.
+   Prefer widely used crates with recent releases. They must never appear in
+   `[dependencies]` of `llmcore` or `winllm98`, never be linked into the EXE
+   (`make check` must stay unaffected), and `Cargo.lock` must be committed when
+   adding one. Name the crate and why in the commit message. **No floating
    point anywhere** (`f32`/`f64` forbidden; temperature is `temperature_x100: i32`;
    JSON numbers are parsed as integers). Avoid `u64`/`i64` in hot paths and never
    use 64-bit atomics (they compile to x87/`cmpxchg8b` tricks).
@@ -191,7 +200,7 @@ build/ target/     output (git-ignored)
     no TLS of any kind (the target spec disables it).
 11. **Colors** must look fine in 256-color mode: use only the 20 static palette
     colors (see PLAN "Visual design") or system colors (`GetSysColor`).
-12. Keep it small. No new dependencies, no new DLLs, no bundled fonts or images.
+12. Keep it small. No new runtime dependencies, no new DLLs, no bundled fonts or images.
     If a feature would add > 4 KB to the EXE, say so in your step report.
     Generics are monomorphized — prefer `&mut dyn FnMut` over `impl FnMut` for
     callbacks that are instantiated with many different closures.
