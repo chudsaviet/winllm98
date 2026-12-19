@@ -1,4 +1,4 @@
-TARGET  := i586-win98-windows-gnu
+TARGET  := i486-win98-windows-gnu
 CARGO   ?= cargo
 ZFLAGS  := -Zbuild-std=core,alloc -Zbuild-std-features=compiler-builtins-mem
 PANIC   := -Zunstable-options -Cpanic=immediate-abort -Cforce-unwind-tables=no
@@ -18,6 +18,7 @@ update-rust-nightly:
 test:
 	$(CARGO) test -p llmcore
 	$(CARGO) clippy -p llmcore --all-targets -- -D warnings
+	RUSTFLAGS="$(PANIC)" $(CARGO) clippy -p winllm98 --target $(TARGET).json $(ZFLAGS) -- -D warnings
 	tools/lint.sh
 check: $(EXE)
 	OBJDUMP=$(OBJDUMP) tools/check_exe.sh $(EXE)

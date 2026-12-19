@@ -82,7 +82,7 @@ that must pass). Tick the checkbox when a step is green.
 
 ## Step 0 — Toolchain, custom target, skeleton window, exe checker
 
-**Files:** `Cargo.toml`, `rust-toolchain.toml`, `i586-win98-windows-gnu.json`,
+**Files:** `Cargo.toml`, `rust-toolchain.toml`, `i486-win98-windows-gnu.json`,
 `clippy.toml`, `Makefile`, `.gitignore`, `crates/llmcore/{Cargo.toml,src/lib.rs}`
 (empty lib for now), `crates/winllm98/{Cargo.toml,build.rs}`,
 `crates/winllm98/src/{main.rs,sys.rs,ui_cell.rs,app.rs,res.rs}`,
@@ -99,12 +99,14 @@ that must pass). Tick the checkbox when a step is green.
 2. **`rust-toolchain.toml`:** pin the exact nightly that is installed
    (`channel = "nightly-YYYY-MM-DD"` — take the date from `rustc +nightly -V`),
    `components = ["rust-src", "clippy"]`, `profile = "minimal"`.
-3. **Custom target `i586-win98-windows-gnu.json`:** generate the base with
+3. **Custom target `i486-win98-windows-gnu.json`:** generate the base with
    `rustc -Z unstable-options --print target-spec-json --target i686-pc-windows-gnu`
    then edit:
-   - `"llvm-target": "i586-pc-windows-gnu"`, `"cpu": "pentium-mmx"`,
-     `"features": "-sse,-sse2"`; **remove** `"rustc-abi"` if present (so the x87
-     float ABI is used, like the upstream i586 targets); remove `"is-builtin"`
+   - `"llvm-target": "i486-pc-windows-gnu"`, `"cpu": "i486"`,
+     `"features": "-mmx,-sse,-sse2,+soft-float"`, `"rustc-abi": "softfloat"`
+     (no x87 code at all: the minimum CPU is a 486SX without an FPU, like
+     the upstream `i686-unknown-uefi` soft-float setup), `"max-atomic-width": 32`
+     (no `cmpxchg8b` on a 486); remove `"is-builtin"`
      (or set it false) and `"metadata"`.
    - `"panic-strategy": "abort"`, `"has-thread-local": false`.
    - `"linker": "i686-w64-mingw32-gcc"`.
@@ -140,7 +142,7 @@ that must pass). Tick the checkbox when a step is green.
    `bench = false`.
 5. **`Makefile`:**
    ```make
-   TARGET  := i586-win98-windows-gnu
+   TARGET  := i486-win98-windows-gnu
    CARGO   ?= cargo
    ZFLAGS  := -Zbuild-std=core,alloc -Zbuild-std-features=compiler-builtins-mem
    PANIC   := -Zunstable-options -Cpanic=immediate-abort
@@ -240,10 +242,10 @@ that must pass). Tick the checkbox when a step is green.
       the allowlist (case-insensitive on the DLL part);
     - `MajorSubsystemVersion` ≠ 4, or `MajorOSystemVersion` > 4, or `Subsystem`
       is not 2 (GUI);
-    - `objdump -d` shows any `cmov`, `fcmov`, `fcomi`, `fucomi` mnemonic or any
-      `%xmm` register (not available on Pentium MMX). Print the offending lines
-      (max 10). x87 instructions are allowed by the CPU but print a warning with
-      a count — there should be none, since we use no floats;
+    - `objdump -d` shows any instruction an i486/486SX lacks: any x87 mnemonic
+      (`f*`, `wait`) or `%st`/`%mm`/`%xmm` register, or a P5+ opcode (`cmov*`,
+      `cmpxchg8b`, `rdtsc`, `rdpmc`, `rdmsr`, `wrmsr`, `cpuid`, `sysenter`,
+      `sysexit`). `ud2` is allowed (abort trap). Print the offending lines (max 10);
     - file size > 65536 bytes.
     On success prints `check_exe: OK (<size> bytes, <n> imports)`.
 14. **`tools/lint.sh`:** fails (printing `file:line: reason`) if any file under
@@ -983,7 +985,8 @@ note the result).
    run it (agents cannot run a real Win98).
 
 **Manual Win98 checklist (for the human):**
-- VM: 86Box/PCem (Pentium MMX 233 or Pentium II 300, 32 MB RAM) or
+- VM: 86Box/PCem (i486DX2-66 or 486SX for the minimum; Pentium MMX 233 or
+  Pentium II 300 for comfort; 32 MB RAM) or
   `qemu-system-i386 -cpu pentium2 -m 32 -vga cirrus -hda win98.img`. With QEMU
   user networking, the Linux host is `10.0.2.2` → run llama-server with
   `--host 0.0.0.0`. Transfer the EXE on an ISO: `genisoimage -o w.iso build/winllm98.exe`.

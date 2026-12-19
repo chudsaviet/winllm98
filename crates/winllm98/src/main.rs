@@ -6,6 +6,9 @@
 
 #![no_std]
 #![no_main]
+// Project convention (AGENTS.md) is `b"...\0"` for Win32 C strings, not
+// `c""` literals (platform-dependent c_char width, explicit NUL bytes).
+#![allow(clippy::manual_c_str_literals)]
 
 extern crate alloc;
 

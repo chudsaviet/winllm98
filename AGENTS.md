@@ -14,13 +14,14 @@ that talks to a **llama.cpp `llama-server`** over its OpenAI-compatible HTTP API
 It should look and behave like a
 modern LLM chat UI (message bubbles, streaming tokens, Stop button, Enter to send,
 "thinking" section, code blocks, copy reply) while running comfortably on a
-**Pentium MMX / Pentium II with 32 MB RAM**.
+**Pentium / Pentium II with 32 MB RAM**, and must still run on an **i486**
+(the Windows 98 minimum), including a 486SX without an FPU.
 
 Targets (treat these as requirements):
 
 | Metric | Target |
 |---|---|
-| CPU | i586 (Pentium MMX). No CMOV, no SSE. |
+| CPU | **i486** minimum (incl. 486SX). Integer x86 only: no x87 FPU, no MMX, no SSE, no CMOV/CMPXCHG8B/RDTSC/CPUID. |
 | OS | Windows 98 / 98 SE (should also run on 2000/XP and Wine) |
 | Display | **1024×768** design target: default window and layout must fit well on a 1024×768 Win98 desktop (work area ≈ 1024×728); usable down to 640×480 |
 | EXE size | ≤ 64 KB stripped (goal ≤ 48 KB) |
@@ -38,9 +39,11 @@ prebuilt target:
 
 - The app is `#![no_std]` + `#![no_main]`, using only `core` and `alloc`
   (`Vec` for growable buffers, through a global allocator over `HeapAlloc`).
-- A **custom target spec** `i586-win98-windows-gnu.json` (derived from
-  `i686-pc-windows-gnu`) sets `cpu = pentium-mmx`, disables SSE/SSE2, uses the
-  x87 float ABI, and drops the MinGW C runtime from the link line.
+- A **custom target spec** `i486-win98-windows-gnu.json` (derived from
+  `i686-pc-windows-gnu`) sets `cpu = i486`, `features = -mmx,-sse,-sse2,+soft-float`,
+  `rustc-abi = softfloat` (no x87 instructions at all, even in the float ABI),
+  `max-atomic-width = 32` (the 486 has no `cmpxchg8b`), and drops the MinGW C
+  runtime from the link line.
 - `core`/`alloc`/`compiler_builtins` are rebuilt for that target with
   `-Zbuild-std` — this needs a **pinned nightly** toolchain (`rust-toolchain.toml`).
   `compiler_builtins` (feature `compiler-builtins-mem`) supplies `memcpy`,
@@ -74,7 +77,7 @@ Commands (all must work from the repo root):
 | `make` | build `build/winllm98.exe` (cargo + build-std for the custom target) |
 | `make update-rust-nightly` | pin `rust-toolchain.toml` to the newest nightly with rust-src + clippy (`tools/update_nightly.sh`); then rebuild, test, note it in PLAN.md |
 | `make test` | host `cargo test -p llmcore`, `cargo clippy` (deny warnings), `tools/lint.sh` |
-| `make check` | verify the EXE: Win98 import allowlist, PE subsystem 4.0, no CMOV/SSE opcodes, size limit |
+| `make check` | verify the EXE: Win98 import allowlist, PE subsystem 4.0, only i486 integer opcodes (no x87/MMX/SSE/P5+), size limit |
 | `make e2e` | run the EXE under `xvfb-run wine` in `/autotest` mode against `tools/fake_llama.py` |
 | `make clean` | remove `build/` and `target/` |
 
@@ -88,7 +91,7 @@ without running them and reading the output.
 AGENTS.md  PLAN.md  CHECKPOINTS.md  Makefile  README.md
 Cargo.toml                 workspace: members = crates/llmcore, crates/winllm98; release profile
 rust-toolchain.toml        pinned nightly + rust-src + clippy
-i586-win98-windows-gnu.json  custom target spec
+i486-win98-windows-gnu.json  custom target spec
 clippy.toml
 crates/llmcore/            portable logic. #![no_std] + alloc, #![forbid(unsafe_code)]. Host-tested.
   src/lib.rs
@@ -176,7 +179,7 @@ build/ target/     output (git-ignored)
    **No floating
    point anywhere** (`f32`/`f64` forbidden; temperature is `temperature_x100: i32`;
    JSON numbers are parsed as integers). Avoid `u64`/`i64` in hot paths and never
-   use 64-bit atomics (they compile to x87/`cmpxchg8b` tricks).
+   use 64-bit atomics (the 486 has no `cmpxchg8b`; the target caps atomics at 32 bits).
 2. **No `core::fmt` in the binary.** No `format!`, `write!`, `{:?}`, `Debug`
    derives, `.to_string()`, `panic!` with arguments. They drag in 10–20 KB. Use
    `rt::fmt_int` / `Buf` helpers. `tools/lint.sh` enforces this for `crates/*/src`.
@@ -290,8 +293,9 @@ build/ target/     output (git-ignored)
   ("requires a newer version of Windows"). `build.rs` passes the linker flags;
   `make check` verifies it. rustc may add `--nxcompat`/`--dynamicbase`; Win98
   ignores `DllCharacteristics`, so that is harmless.
-- **CPU:** the check greps the disassembly for `cmov*`, `fcmov*`, `fcomi*`, and any
-  `xmm` register. These come from a wrong `cpu`/`features` in the target spec or
+- **CPU:** the check fails on any x87 instruction (`f*`, `wait`), any `%mm`/`%xmm`/`%st`
+  register, and P5+ opcodes (`cmov*`, `cmpxchg8b`, `rdtsc`, `rdmsr`, `cpuid`, `sysenter`).
+  `ud2` is allowed (abort trap). These come from a wrong `cpu`/`features` in the target spec or
   from a prebuilt (non-build-std) `core` — never from our code.
 - Use Winsock 1.1 (`wsock32`). `fd_set` is `{ fd_count: u32, fd_array: [SOCKET; 64] }`
   (260 bytes); test membership by scanning `fd_array` yourself, so

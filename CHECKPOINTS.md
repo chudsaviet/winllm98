@@ -46,11 +46,11 @@ everything. Keep it short: **the whole file must stay under ~150 lines.**
 ## Current
 
 - **Step:** 0 — Toolchain, custom target, skeleton window, exe checker
-- **Status:** in progress — `make` builds (5120-byte EXE, runs under Wine); `tools/lint.sh` and `tools/check_exe.sh` not written yet
+- **Status:** in progress — `make`, `make test`, `make check` pass (5120-byte EXE, i486 soft-float target, runs under Wine)
 - **Done in this step:** git, toolchain pin, target spec, skeleton crates (app/sys/main/res/ui_cell) compile on 2024 edition.
-- **Next action:** ask the user to confirm `bash tools/setup.sh` printed "All set.", then continue `tools/plan_section.sh 0` with `tools/lint.sh` and `tools/check_exe.sh`.
-- **Files touched (this step):** crates/winllm98/src/*, build.rs, i586-win98-windows-gnu.json, Makefile, .cargo/config.toml
-- **Last command results:** `make` OK, no cmov/xmm, subsystem 4.0, imports in allowlist (checked by hand). `make test`: llmcore tests + clippy pass, then fails — `tools/lint.sh` missing. `make check`: `tools/check_exe.sh` missing.
+- **Next action:** ask the user to confirm `bash tools/setup.sh` printed "All set.", then finish the rest of `tools/plan_section.sh 0` (review its acceptance list against the current tree).
+- **Files touched (this step):** crates/winllm98/src/*, build.rs, i486-win98-windows-gnu.json, Makefile, .cargo/config.toml
+- **Last command results:** `make` OK; `make test` OK (lint: OK); `make check`: `check_exe: OK (5120 bytes, 21 imports)`.
 - **Last commit:** see `git log -1`.
 - **Blocked on:** —
 
@@ -62,12 +62,14 @@ quirks found, size numbers. One line each.)
 - Git: SHA-1 repo (re-created 2026-12-19; the earlier SHA-256 history and its hashes are gone), branch `main` tracking `origin` = git@github.com:chudsaviet/winllm98.git (agents commit only; the user pushes).
 - Toolchain: pinned `nightly-2026-12-18` in `rust-toolchain.toml` (user chose pinned nightly over stable 2026-12-19: stable 1.100.1 lacks build-std/JSON targets and forbids `-sse2` on i686). `setup.sh` reads the pin from that file. Bump only with a PLAN.md note.
 - EXE size: unwind tables must stay off (`requires-uwtable: false` + `-Cforce-unwind-tables=no`): GNU ld keeps every function `.eh_frame` refers to, so `--gc-sections` freed nothing (130 KB → 5 KB).
+- CPU target (user decision 2026-12-19): minimum **i486 / 486SX**, no x87/MMX/SSE. Spec: `cpu=i486`, `features=-mmx,-sse,-sse2,+soft-float`, `rustc-abi=softfloat`, `max-atomic-width=32`. A future-incompat warning about `avx2` in core's portable-simd is harmless (dead, runtime-gated code).
 - `documentation/win32` = shallow submodule of MicrosoftDocs/win32 (Win32 guides; see AGENTS.md). Init: `git submodule update --init --depth 1`.
 
 ## History
 
 (One line per checkpoint: `YYYY-MM-DD step N: what was achieved | exe=<bytes or -> | <commit hash>`)
 - 2026-12-19 step 0: skeleton builds and runs under Wine | exe=5120 | see git log
+- 2026-12-19 step 0: retarget to i486 soft-float; check_exe.sh forbids x87/MMX/P5+ ops; make/test/check pass | exe=5120 | see git log
 
 2026-12-19 step 0: git init + initial docs/tools commit | exe=- | 38fc923
 2026-12-19 step 0: re-created repo as SHA-1 on top of GitHub main; WIP skeleton committed, build broken | exe=- | see git log

@@ -1,5 +1,6 @@
 //! Resource ids. Keep in sync with `crates/winllm98/res/resource.h`
 //! (hand-synced; a comment in both files says so).
+#![allow(dead_code)] // most ids are used only from step 5 onward
 
 pub const IDR_MAINMENU: u32 = 101;
 pub const IDR_MAINACCEL: u32 = 102;

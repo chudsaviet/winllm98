@@ -4,6 +4,10 @@
 //! in `tools/win98_imports.txt` (`make check` enforces that). Only `...A`
 //! functions — never `...W`.
 #![allow(non_snake_case, non_camel_case_types)]
+// Declarations for later steps (net, settings, files) land here as needed.
+#![allow(dead_code)]
+// Win32 type names keep their Windows spelling (MSG, HWND, WPARAM, ...).
+#![allow(clippy::upper_case_acronyms)]
 
 use core::ffi::c_void;
 
@@ -66,20 +70,29 @@ pub struct WNDCLASSA {
     pub lpszClassName: *const u8,
 }
 
+/// Exactly matches the Win32 (Win98) `STARTUPINFOA` — 68 bytes on 32-bit.
+/// The dwX..dwFillAttribute fields are the old Win16 STARTUP layout; keep
+/// them all, in this order, or `GetStartupInfoA` writes past the struct.
 #[repr(C)]
 pub struct STARTUPINFOA {
     pub cb: u32,
     pub lpReserved: *mut c_void,
-    pub lpCommandLine: *mut c_void,
     pub lpDesktop: *mut c_void,
-    pub hStdInput: HANDLE,
-    pub hStdOutput: HANDLE,
-    pub hStdError: HANDLE,
+    pub lpTitle: *mut c_void,
+    pub dwX: u32,
+    pub dwY: u32,
+    pub dwXSize: u32,
+    pub dwYSize: u32,
+    pub dwXCountChars: u32,
+    pub dwYCountChars: u32,
+    pub dwFillAttribute: u32,
     pub dwFlags: u32,
     pub wShowWindow: i16,
     pub cbReserved2: u16,
     pub lpReserved2: *mut u8,
-    pub hStdHandle: *mut HANDLE,
+    pub hStdInput: HANDLE,
+    pub hStdOutput: HANDLE,
+    pub hStdError: HANDLE,
 }
 
 // Compile-time 32-bit size assertions (AGENTS.md hard rule 7).
@@ -87,7 +100,7 @@ const _: () = assert!(core::mem::size_of::<POINT>() == 8);
 const _: () = assert!(core::mem::size_of::<RECT>() == 16);
 const _: () = assert!(core::mem::size_of::<MSG>() == 28);
 const _: () = assert!(core::mem::size_of::<WNDCLASSA>() == 40);
-const _: () = assert!(core::mem::size_of::<STARTUPINFOA>() == 44);
+const _: () = assert!(core::mem::size_of::<STARTUPINFOA>() == 68);
 
 // --------------------------------------------------------------- constants
 
