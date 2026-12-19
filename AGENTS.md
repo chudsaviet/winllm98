@@ -129,8 +129,8 @@ documentation/
                    git submodules: source + docs of the test crates, pinned to the
                    tags matching Cargo.lock (proptest also has its book in book/src).
                    Bump the tag when bumping the crate. Read-only.
-  beej-c/          git submodule: Beej's Guide to C Programming (src/bgc_part_*.md
-                   tutorial, src/bgclr_*.md C library reference). Helps read the
+  beej-c/          git submodule: Beej's Guide to C Programming (src/bgc_part_*.md,
+                   examples in source/examples/). Helps read the
                    Win32 docs, samples and MinGW headers, which are all C. Read-only.
   beej-net/        git submodule: Beej's Guide to Network Programming
                    (src/bgnet_part_*.md): BSD sockets, select(), non-blocking I/O,
