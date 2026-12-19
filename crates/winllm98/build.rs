@@ -23,8 +23,9 @@ fn main() {
     );
 
     // Order matters: the resource object first, then the flags, then the DLLs.
+    let res_path = res.as_os_str().to_str().expect("OUT_DIR is UTF-8 on all hosts we support");
     for arg in [
-        res.display().to_string(),
+        res_path,
         "-nostdlib",
         "-nostartfiles",
         "-mwindows",

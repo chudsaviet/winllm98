@@ -24,12 +24,7 @@
   "os": "windows",
   "panic-strategy": "abort",
   "pre-link-args": {
-    "gnu": [],
     "gnu-cc": [
-      "-m32"
-    ],
-    "gnu-lld": [],
-    "gnu-lld-cc": [
       "-m32"
     ]
   },
