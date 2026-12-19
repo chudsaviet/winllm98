@@ -24,7 +24,7 @@ pub fn app_main(hinst: sys::HINSTANCE, cmdline: &[u8], show: i32) -> i32 {
         // SAFETY: static strings; error dialog before the window exists.
         unsafe {
             sys::MessageBoxA(
-                core::ptr::null(),
+                core::ptr::null_mut(),
                 b"Failed to create the main window.\0".as_ptr(),
                 b"WinLLM98\0".as_ptr(),
                 sys::MB_OK,
@@ -44,7 +44,7 @@ pub fn app_main(hinst: sys::HINSTANCE, cmdline: &[u8], show: i32) -> i32 {
     let mut msg: sys::MSG = unsafe { core::mem::zeroed() };
     loop {
         // SAFETY: msg is a valid MSG; filter 0 = all messages.
-        let r = unsafe { sys::GetMessageA(&mut msg, core::ptr::null(), 0, 0) };
+        let r = unsafe { sys::GetMessageA(&mut msg, core::ptr::null_mut(), 0, 0) };
         if r <= 0 {
             break; // 0 = WM_QUIT, -1 = error
         }
@@ -67,11 +67,11 @@ unsafe fn register_class(hinst: sys::HINSTANCE) {
     // SAFETY: class name lives for the program.
     let class_name: &[u8] = b"WinLLM98Main\0";
     // SAFETY: 32512 = IDI_APPLICATION/IDC_ARROW, MAKEINTRESOURCE form.
-    let icon = sys::LoadIconA(core::ptr::null(), res::IDI_APPLICATION as *const u8);
+    let icon = unsafe { sys::LoadIconA(core::ptr::null_mut(), res::IDI_APPLICATION as *const u8) };
     // SAFETY: 32512 = IDC_ARROW.
-    let cursor = sys::LoadCursorA(core::ptr::null(), res::IDC_ARROW as *const u8);
+    let cursor = unsafe { sys::LoadCursorA(core::ptr::null_mut(), res::IDC_ARROW as *const u8) };
     // SAFETY: stock object needs no deletion.
-    let bg = sys::GetStockObject(sys::WHITE_BRUSH);
+    let bg = unsafe { sys::GetStockObject(sys::WHITE_BRUSH) };
     let wc = sys::WNDCLASSA {
         style: 0,
         lpfnWndProc: window_proc,
@@ -84,7 +84,8 @@ unsafe fn register_class(hinst: sys::HINSTANCE) {
         lpszMenuName: res::IDR_MAINMENU as *const u8, // MAKEINTRESOURCE
         lpszClassName: class_name.as_ptr(),
     };
-    let atom = sys::RegisterClassA(&wc);
+    // SAFETY: wc is fully initialized and only read during the call.
+    let atom = unsafe { sys::RegisterClassA(&wc) };
     if atom == 0 {
         // Registration failed (class already registered or GDI out of
         // memory). The window below cannot be created; the caller reports.
@@ -101,7 +102,7 @@ unsafe fn create_main_window(hinst: sys::HINSTANCE) -> sys::HWND {
         bottom: 768,
     };
     // SAFETY: wa is a valid RECT; SPI_GETWORKAREA takes no extra params.
-    sys::SystemParametersInfoA(sys::SPI_GETWORKAREA, 0, &mut wa as *mut _ as *mut _, 0);
+    unsafe { sys::SystemParametersInfoA(sys::SPI_GETWORKAREA, 0, &mut wa as *mut _ as *mut _, 0) };
     let ww = (wa.right - wa.left).max(DEF_W / 2);
     let wh = (wa.bottom - wa.top).max(DEF_H / 2);
     let w = DEF_W.min(ww);
@@ -110,7 +111,8 @@ unsafe fn create_main_window(hinst: sys::HINSTANCE) -> sys::HWND {
     let y = wa.top + (wh - h) / 3; // a bit above center
 
     // SAFETY: static title bytes; resource id menu; null parent.
-    sys::CreateWindowExA(
+    unsafe {
+        sys::CreateWindowExA(
         0,
         b"WinLLM98Main\0".as_ptr(),
         b"WinLLM98\0".as_ptr(),
@@ -119,11 +121,14 @@ unsafe fn create_main_window(hinst: sys::HINSTANCE) -> sys::HWND {
         y,
         w,
         h,
-        core::ptr::null(),
-        res::IDR_MAINMENU as sys::HMENU, // MAKEINTRESOURCE
+        core::ptr::null_mut(),
+        // Null: the menu comes from the class (WNDCLASSA::lpszMenuName).
+        // A resource id is not a valid HMENU here.
+        core::ptr::null_mut(),
         hinst,
-        core::ptr::null(),
-    )
+        core::ptr::null_mut(),
+        )
+    }
 }
 
 /// SAFETY: window procedure — all Win32 calls here take the window's own
@@ -136,27 +141,33 @@ unsafe extern "system" fn window_proc(
 ) -> sys::LRESULT {
     match msg {
         sys::WM_DESTROY => {
-            sys::PostQuitMessage(0);
+            // SAFETY: called on the UI thread that owns the message queue.
+            unsafe { sys::PostQuitMessage(0) };
             0
         }
-        sys::WM_COMMAND => match wparam & 0xFFFF {
-            res::ID_FILE_EXIT as usize => {
-                sys::DestroyWindow(hwnd);
+        // LOWORD(wparam) is the command id; ids are < 0x10000, so the cast is lossless.
+        sys::WM_COMMAND => match (wparam & 0xFFFF) as u32 {
+            res::ID_FILE_EXIT => {
+                // SAFETY: hwnd is our live main window.
+                unsafe { sys::DestroyWindow(hwnd) };
                 0
             }
-            res::ID_HELP_ABOUT as usize => {
+            res::ID_HELP_ABOUT => {
                 // SAFETY: static strings; hwnd is valid for its lifetime.
-                sys::MessageBoxA(
-                    hwnd,
-                    b"WinLLM98 0.1.0\nChat client for llama-server on Windows 98.\0".as_ptr(),
-                    b"About WinLLM98\0".as_ptr(),
-                    sys::MB_OK | sys::MB_ICONINFORMATION,
-                );
+                unsafe {
+                    sys::MessageBoxA(
+                        hwnd,
+                        b"WinLLM98 0.1.0\nChat client for llama-server on Windows 98.\0".as_ptr(),
+                        b"About WinLLM98\0".as_ptr(),
+                        sys::MB_OK | sys::MB_ICONINFORMATION,
+                    )
+                };
                 0
             }
             // ID_FILE_NEW, ID_EDIT_COPY, ID_SETTINGS_SERVER: later steps.
             _ => 0,
         },
-        _ => sys::DefWindowProcA(hwnd, msg, wparam, lparam),
+        // SAFETY: forwards the message unchanged to the default procedure.
+        _ => unsafe { sys::DefWindowProcA(hwnd, msg, wparam, lparam) },
     }
 }

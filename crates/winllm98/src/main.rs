@@ -51,63 +51,68 @@ fn shrink_mem(delta: usize) {
     MEM_CURRENT.fetch_sub(delta, Ordering::Relaxed);
 }
 
-impl core::alloc::GlobalAlloc for Alloc {
+// SAFETY: blocks come from the process heap (8-byte aligned; larger
+// alignments are refused with null) and every pointer handed out is
+// `block + HDR`, which dealloc/realloc undo before calling HeapFree/HeapReAlloc.
+unsafe impl core::alloc::GlobalAlloc for Alloc {
     unsafe fn alloc(&self, layout: core::alloc::Layout) -> *mut u8 {
         // layout.size() may be 0; always allocate at least one data byte so
         // the header never overflows the block.
-        let total = layout.size().max(1) + HDR;
+        let total = layout.size().max(1).saturating_add(HDR);
         // 32-bit target: sizes must fit a u32 (our budget is a few MB).
         if total > u32::MAX as usize || layout.align() > 8 {
             return core::ptr::null_mut();
         }
-        // SAFETY: GetProcessHeap/HeapAlloc are valid before any thread exists;
-        // total fits a 32-bit size.
-        let base = sys::HeapAlloc(sys::GetProcessHeap(), 0, total) as *mut u8;
+        // SAFETY: GetProcessHeap/HeapAlloc are thread-safe; total fits a
+        // 32-bit size.
+        let base = unsafe { sys::HeapAlloc(sys::GetProcessHeap(), 0, total) } as *mut u8;
         if base.is_null() {
             return core::ptr::null_mut();
         }
-        // SAFETY: `base` is valid for `total >= HDR` bytes, 4-aligned for a u32.
-        (base as *mut u32).write_volatile(total as u32);
+        // SAFETY: `base` is valid for `total >= HDR` bytes, 8-aligned.
+        unsafe { (base as *mut u32).write_volatile(total as u32) };
         bump_mem(total);
-        base.add(HDR)
+        // SAFETY: HDR < total, so the result stays inside the block.
+        unsafe { base.add(HDR) }
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, _layout: core::alloc::Layout) {
-        // SAFETY: `ptr` came from our `alloc`; HDR bytes before it hold the size.
-        let base = ptr.sub(HDR);
-        let total = (base as *const u32).read_volatile() as usize;
+        // SAFETY: `ptr` came from our `alloc`/`realloc`, so HDR bytes before it
+        // are the block start, which holds the block size.
+        let base = unsafe { ptr.sub(HDR) };
+        let total = unsafe { (base as *const u32).read_volatile() } as usize;
         shrink_mem(total);
         // SAFETY: `base` is the original HeapAlloc block.
-        let _ = sys::HeapFree(sys::GetProcessHeap(), 0, base as *mut c_void);
+        let _ = unsafe { sys::HeapFree(sys::GetProcessHeap(), 0, base as *mut c_void) };
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, _layout: core::alloc::Layout, new_size: usize) -> *mut u8 {
-        let total = new_size.max(1) + HDR;
+        let total = new_size.max(1).saturating_add(HDR);
         if total > u32::MAX as usize {
             return core::ptr::null_mut();
         }
         // SAFETY: as in dealloc; the header holds the old block size.
-        let base = ptr.sub(HDR);
-        let old_total = (base as *const u32).read_volatile() as usize;
-        // HeapReAlloc on the *block start* (not the user pointer) preserves
-        // the old bytes in place, so the [header | data] layout is kept:
-        // the data the caller sees is already where it should be.
-        let nb = sys::HeapReAlloc(sys::GetProcessHeap(), 0, base as *mut c_void, total);
+        let base = unsafe { ptr.sub(HDR) };
+        let old_total = unsafe { (base as *const u32).read_volatile() } as usize;
+        // HeapReAlloc on the *block start* (not the user pointer) keeps the
+        // [header | data] layout, so the caller's data is already in place.
+        // SAFETY: `base` is a live HeapAlloc block of the process heap.
+        let nb = unsafe { sys::HeapReAlloc(sys::GetProcessHeap(), 0, base as *mut c_void, total) }
+            as *mut u8;
         if nb.is_null() {
-            // HeapReAlloc freed the original block on failure. We cannot
-            // honor the GlobalAlloc "old allocation stays valid" contract on
-            // this OOM path; the app treats realloc OOM as fatal anyway.
-            shrink_mem(old_total);
+            // HeapReAlloc leaves the original block valid on failure, which
+            // matches the GlobalAlloc contract: the caller keeps `ptr`.
             return core::ptr::null_mut();
         }
-        // SAFETY: `nb` is valid for `total >= HDR` bytes.
-        (nb as *mut u32).write_volatile(total as u32);
+        // SAFETY: `nb` is valid for `total >= HDR` bytes, 8-aligned.
+        unsafe { (nb as *mut u32).write_volatile(total as u32) };
         if total >= old_total {
             bump_mem(total - old_total);
         } else {
             shrink_mem(old_total - total);
         }
-        nb.add(HDR)
+        // SAFETY: HDR < total, so the result stays inside the block.
+        unsafe { nb.add(HDR) }
     }
 }
 
@@ -145,31 +150,29 @@ pub extern "C" fn WinMainCRTStartup() -> ! {
 /// quoted (`"C:\Program Files\w.exe" args`) and may contain spaces.
 /// Returns the argument bytes without the trailing NUL.
 ///
-/// SAFETY: `cmd` is the process command line, valid for the process lifetime.
+/// # Safety
+///
+/// `cmd` is the process command line: NUL-terminated and valid for the
+/// whole process lifetime.
 unsafe fn parse_command_line(cmd: *const u8) -> &'static [u8] {
     let mut len = 0;
-    while *cmd.add(len) != 0 {
+    // SAFETY: the string is NUL-terminated, so every read up to the NUL is valid.
+    while unsafe { *cmd.add(len) } != 0 {
         len += 1;
     }
-    // SAFETY: len bytes above were NUL-terminated.
-    let s = core::slice::from_raw_parts(cmd, len);
-    let mut i = 0;
-    match s.first() {
-        Some(b'"') => {
-            if let Some(q) = s.iter().skip(1).position(|&c| c == b'"') {
-                i = q + 2;
-            } else {
-                i = s.len();
-            }
-        }
-        Some(_) => match s.iter().position(|&c| c == b' ') {
-            Some(sp) => i = sp + 1,
-            None => i = s.len(),
+    // SAFETY: the `len` bytes before the NUL were just read; they live forever.
+    let s = unsafe { core::slice::from_raw_parts(cmd, len) };
+    let rest = match s.split_first() {
+        // Quoted program name: skip past the closing quote (or to the end).
+        Some((b'"', tail)) => match tail.iter().position(|&c| c == b'"') {
+            Some(q) => tail.get(q + 1..).unwrap_or(&[]),
+            None => &[],
         },
-        None => i = 0,
-    }
-    while i < s.len() && s[i] == b' ' {
-        i += 1;
-    }
-    &s[i..]
+        _ => match s.iter().position(|&c| c == b' ') {
+            Some(sp) => s.get(sp..).unwrap_or(&[]),
+            None => &[],
+        },
+    };
+    let skip = rest.iter().take_while(|&&c| c == b' ').count();
+    rest.get(skip..).unwrap_or(&[])
 }

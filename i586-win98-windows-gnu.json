@@ -14,7 +14,7 @@
   "exe-suffix": ".exe",
   "features": "-sse,-sse2",
   "frame-pointer": "always",
-  "function-sections": false,
+  "function-sections": true,
   "has-thread-local": false,
   "is-like-windows": true,
   "linker": "i686-w64-mingw32-gcc",
@@ -28,7 +28,7 @@
       "-m32"
     ]
   },
-  "requires-uwtable": true,
+  "requires-uwtable": false,
   "target-family": [
     "windows"
   ],

@@ -27,6 +27,7 @@ impl<T> UiCell<T> {
     /// (SendMessage/MessageBox/TrackPopupMenu): copy out what you need, or
     /// keep the borrow short.
     pub unsafe fn get(&self) -> &mut T {
-        &mut *self.0.get()
+        // SAFETY: the caller guarantees UI-thread-only, non-overlapping use.
+        unsafe { &mut *self.0.get() }
     }
 }

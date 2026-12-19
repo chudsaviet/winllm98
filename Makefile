@@ -1,7 +1,7 @@
 TARGET  := i586-win98-windows-gnu
 CARGO   ?= cargo
 ZFLAGS  := -Zbuild-std=core,alloc -Zbuild-std-features=compiler-builtins-mem
-PANIC   := -Zunstable-options -Cpanic=immediate-abort
+PANIC   := -Zunstable-options -Cpanic=immediate-abort -Cforce-unwind-tables=no
 EXE     := build/winllm98.exe
 OBJDUMP ?= i686-w64-mingw32-objdump
 

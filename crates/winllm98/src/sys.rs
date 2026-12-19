@@ -111,7 +111,7 @@ pub const SPI_GETWORKAREA: u32 = 0x0030;
 // ---------------------------------------------------------------- functions
 
 #[link(name = "kernel32")]
-extern "system" {
+unsafe extern "system" {
     pub fn GetModuleHandleA(name: *const u8) -> HMODULE;
     pub fn GetCommandLineA() -> *const u8;
     pub fn GetStartupInfoA(lpstartupinfo: *mut STARTUPINFOA);
@@ -132,7 +132,7 @@ extern "system" {
 }
 
 #[link(name = "user32")]
-extern "system" {
+unsafe extern "system" {
     pub fn RegisterClassA(lpwcx: *const WNDCLASSA) -> u16;
     pub fn CreateWindowExA(
         dwexstyle: u32,
@@ -163,6 +163,10 @@ extern "system" {
     ) -> i32;
     pub fn ShowWindow(hwnd: HWND, ncmdshow: i32) -> i32;
     pub fn UpdateWindow(hwnd: HWND) -> i32;
+    /// `name` is a MAKEINTRESOURCE id (e.g. IDI_APPLICATION) or name bytes.
+    pub fn LoadIconA(hinstance: HINSTANCE, name: *const u8) -> HICON;
+    /// `name` is a MAKEINTRESOURCE id (e.g. IDC_ARROW) or name bytes.
+    pub fn LoadCursorA(hinstance: HINSTANCE, name: *const u8) -> HCURSOR;
     pub fn DestroyWindow(hwnd: HWND) -> i32;
     pub fn SystemParametersInfoA(
         uaction: u32,
@@ -173,6 +177,6 @@ extern "system" {
 }
 
 #[link(name = "gdi32")]
-extern "system" {
+unsafe extern "system" {
     pub fn GetStockObject(objid: i32) -> HGDIOBJ;
 }
