@@ -147,7 +147,18 @@ build/ target/     output (git-ignored)
    big inputs, many randomized cases and slow reference implementations. Keep
    them reasonable for a modern dev machine, though: `make test` should finish
    in about a minute and use at most a few hundred MB of RAM; put longer
-   fuzzing/soak runs behind a separate make target or `#[ignore]`. **No floating
+   fuzzing/soak runs behind a separate make target or `#[ignore]`.
+   Test crates already set up in `crates/llmcore/Cargo.toml` `[dev-dependencies]`:
+   - `proptest` — randomized inputs, random split points and every-prefix
+     truncation for the `sse`/`http`/`jsonr`/`utf8`/`cp1251` parsers (Hard rule 3).
+   - `encoding_rs` — reference windows-1251 table for `cp1251` tests. It follows
+     WHATWG, which maps byte 0x98 to U+0098; our table (Microsoft's) treats 0x98
+     as undefined (→ U+FFFD / `?`) — special-case that byte in comparisons.
+   - `serde_json` — reference JSON: `jsonw` output must round-trip, `conv`
+     request bodies must parse, and it builds llama-server-like test chunks.
+   - `bstr` — wrap `&[u8]` in `BStr` in `assert_eq!` so failures print text,
+     not byte lists.
+   **No floating
    point anywhere** (`f32`/`f64` forbidden; temperature is `temperature_x100: i32`;
    JSON numbers are parsed as integers). Avoid `u64`/`i64` in hot paths and never
    use 64-bit atomics (they compile to x87/`cmpxchg8b` tricks).

@@ -4,3 +4,9 @@ version.workspace = true
 edition.workspace = true
 
 [lib]
+
+[dev-dependencies]
+bstr = "1.14.0"
+encoding_rs = "0.8.44"
+proptest = "1.12.0"
+serde_json = "1.0.157"
