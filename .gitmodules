@@ -30,3 +30,6 @@
 	path = documentation/beej-net
 	url = https://github.com/beejjorgensen/bgnet.git
 	shallow = true
+[submodule "documentation/blog_os"]
+	path = documentation/blog_os
+	url = https://github.com/phil-opp/blog_os.git
