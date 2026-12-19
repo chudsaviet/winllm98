@@ -141,7 +141,13 @@ build/ target/     output (git-ignored)
    Prefer widely used crates with recent releases. They must never appear in
    `[dependencies]` of `llmcore` or `winllm98`, never be linked into the EXE
    (`make check` must stay unaffected), and `Cargo.lock` must be committed when
-   adding one. Name the crate and why in the commit message. **No floating
+   adding one. Name the crate and why in the commit message.
+   The Win98 resource limits (CPU, RAM, stack, EXE size) do **not** apply to
+   test code: tests run on a modern machine, so they may allocate freely, use
+   big inputs, many randomized cases and slow reference implementations. Keep
+   them reasonable for a modern dev machine, though: `make test` should finish
+   in about a minute and use at most a few hundred MB of RAM; put longer
+   fuzzing/soak runs behind a separate make target or `#[ignore]`. **No floating
    point anywhere** (`f32`/`f64` forbidden; temperature is `temperature_x100: i32`;
    JSON numbers are parsed as integers). Avoid `u64`/`i64` in hot paths and never
    use 64-bit atomics (they compile to x87/`cmpxchg8b` tricks).
