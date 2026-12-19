@@ -72,6 +72,7 @@ Commands (all must work from the repo root):
 |---|---|
 | `make setup` | install the toolchain via `tools/setup.sh` (run by the user — needs sudo) |
 | `make` | build `build/winllm98.exe` (cargo + build-std for the custom target) |
+| `make update-rust-nightly` | pin `rust-toolchain.toml` to the newest nightly with rust-src + clippy (`tools/update_nightly.sh`); then rebuild, test, note it in PLAN.md |
 | `make test` | host `cargo test -p llmcore`, `cargo clippy` (deny warnings), `tools/lint.sh` |
 | `make check` | verify the EXE: Win98 import allowlist, PE subsystem 4.0, no CMOV/SSE opcodes, size limit |
 | `make e2e` | run the EXE under `xvfb-run wine` in `/autotest` mode against `tools/fake_llama.py` |

@@ -12,6 +12,9 @@ $(EXE): FORCE
 # Install the toolchain (Debian/Ubuntu). Run as your normal user; asks for sudo.
 setup:
 	bash tools/setup.sh
+# Pin rust-toolchain.toml to the newest nightly that has rust-src + clippy.
+update-rust-nightly:
+	bash tools/update_nightly.sh
 test:
 	$(CARGO) test -p llmcore
 	$(CARGO) clippy -p llmcore --all-targets -- -D warnings
@@ -26,4 +29,4 @@ size-report:
 clean:
 	rm -rf build target
 FORCE:
-.PHONY: all setup test check e2e size-report clean FORCE
+.PHONY: all setup update-rust-nightly test check e2e size-report clean FORCE
