@@ -1,0 +1,4 @@
+[submodule "documentation/win32"]
+	path = documentation/win32
+	url = https://github.com/MicrosoftDocs/win32.git
+	shallow = true

@@ -63,7 +63,7 @@ everything. Keep it short: **the whole file must stay under ~150 lines.**
 quirks found, size numbers. One line each.)
 
 - Git: SHA-1 repo (re-created 2026-12-19; the earlier SHA-256 history and its hashes are gone), branch `main` tracking `origin` = git@github.com:chudsaviet/winllm98.git (agents commit only; the user pushes).
-- Planned: `documentation/win32` submodule (MicrosoftDocs/win32), described in AGENTS.md but not added yet.
+- `documentation/win32` = shallow submodule of MicrosoftDocs/win32 (Win32 guides; see AGENTS.md). Init: `git submodule update --init --depth 1`.
 
 ## History
 
