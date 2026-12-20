@@ -14,22 +14,28 @@ that talks to a **llama.cpp `llama-server`** over its OpenAI-compatible HTTP API
 It should look and behave like a
 modern LLM chat UI (message bubbles, streaming tokens, Stop button, Enter to send,
 "thinking" section, code blocks, copy reply) while running comfortably on a
-**Pentium / Pentium II with 32 MB RAM**, and must still run on an **i486**
-(the Windows 98 minimum), including a 486SX without an FPU.
+**Pentium / Pentium II with 32 MB RAM**.
+
+**Minimum system = the Windows 98 SE minimum system requirements plus a
+network stack**, and the app must be fully usable on it:
+486DX 66 MHz, 24 MB RAM, VGA 640×480 in 16 colors, Microsoft TCP/IP over
+**Ethernet** (NIC) **or Dial-Up Networking** (PPP over a 28.8–56k modem).
+Source: https://en.wikipedia.org/wiki/Windows_98 ("System requirements").
 
 Targets (treat these as requirements):
 
 | Metric | Target |
 |---|---|
-| CPU | **i486** minimum (incl. 486SX). Integer x86 only: no x87 FPU, no MMX, no SSE, no CMOV/CMPXCHG8B/RDTSC/CPUID. |
+| CPU | **486DX 66 MHz** minimum (code also runs on a 486SX). Integer x86 only: no x87 FPU, no MMX, no SSE, no CMOV/CMPXCHG8B/RDTSC/CPUID. |
 | OS | Windows 98 / 98 SE (should also run on 2000/XP and Wine) |
-| Display | **1024×768** design target: default window and layout must fit well on a 1024×768 Win98 desktop (work area ≈ 1024×728); usable down to 640×480 |
+| RAM (whole machine) | 24 MB (Win98 SE minimum): keep our private memory within the limits below |
+| Display | **1024×768** design target: default window and layout must fit well on a 1024×768 Win98 desktop (work area ≈ 1024×728). **Minimum: VGA 640×480, 16 colors** — everything must fit, be readable and work there (see Hard rule 11) |
 | EXE size | ≤ 64 KB stripped (goal ≤ 48 KB) |
 | Memory at idle | ≤ 1.5 MB private |
 | Memory with long chat (200 KB of text) | ≤ 4 MB private |
 | Dependencies | only system DLLs: kernel32, user32, gdi32, wsock32 (comdlg32 only if a step says so). **No crates** from crates.io in shipped code (test-only dev-dependencies are allowed, see Hard rule 1). |
 | Languages | Russian, Ukrainian, Belarusian + English, displayed in CP1251 |
-| Network | plain HTTP/1.1 over TCP (no TLS, ever — llama-server runs on the LAN) |
+| Network | plain HTTP/1.1 over TCP via Winsock 1.1 (no TLS, ever). Link is **Ethernet or dial-up PPP** (≈ 3 KB/s, 150–300 ms RTT): every network wait is progress-based and cancellable, never a fixed total timeout |
 
 ## Why Rust is possible here, and how
 
@@ -233,8 +239,12 @@ build/ target/     output (git-ignored)
     `CRITICAL_SECTION`. Cancellation is an `AtomicBool` polled by the worker
     (`select()` with 200 ms timeout); never `TerminateThread`. No `thread_local!`,
     no TLS of any kind (the target spec disables it).
-11. **Colors** must look fine in 256-color mode: use only the 20 static palette
-    colors (see PLAN "Visual design") or system colors (`GetSysColor`).
+11. **Colors** must look fine in 256-color mode and stay readable in **16-color
+    VGA** (the Win98 minimum): use only the 20 static palette colors (see PLAN
+    "Visual design") or system colors (`GetSysColor`). When the screen has
+    < 256 colors (`GetDeviceCaps(hdc, BITSPIXEL) * GetDeviceCaps(hdc, PLANES) < 8`)
+    switch to the 16-color fallback in PLAN "Visual design" (no dithered fills
+    behind text).
 12. Keep it small. No new runtime dependencies, no new DLLs, no bundled fonts or images.
     If a feature would add > 4 KB to the EXE, say so in your step report.
     Generics are monomorphized — prefer `&mut dyn FnMut` over `impl FnMut` for

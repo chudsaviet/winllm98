@@ -52,8 +52,17 @@ that must pass). Tick the checkbox when a step is green.
 
 - **Design target: a 1024×768 Win98 display.** The default window (800×600)
   must fit well on that desktop (work area ≈ 1024×728) and the layout is
-  designed for that amount of screen space. The layout must stay usable down to
-  640×480, but nothing is designed for that size.
+  designed for that amount of screen space.
+- **Minimum display: VGA 640×480, 16 colors** (Win98 SE minimum). At 640×480
+  the window, composer, buttons, status line and every dialog must fit on screen
+  (work area ≈ 640×452) and work; the column just gets narrower.
+- **16-color fallback** (when `BITSPIXEL × PLANES < 8`): fills that are not one
+  of the 16 VGA colors would be dithered, which makes text on them unreadable.
+  So: user bubble → light gray `RGB(192,192,192)` fill; code block → white fill
+  with the 1 px gray border; error → dark red text on white. Everything else
+  (white, black, gray `RGB(128,128,128)`, dark red `RGB(128,0,0)`) is already
+  a VGA color. Decide once per `WM_PAINT` (cheap) so a display-mode change
+  just works.
 - Window background: white `RGB(255,255,255)`.
 - Content column: max 720 px wide, centered when the window is wider; margins 12 px.
 - **User message**: right-aligned bubble, max 75 % of column width, fill sky blue
@@ -68,7 +77,8 @@ that must pass). Tick the checkbox when a step is green.
 - Message gap: 10 px. Fonts: body `Tahoma` (Windows falls back to MS Sans Serif),
   size from settings (default 9 pt); bold variant; code `Courier New`; label 8 pt.
   **Every font `RUSSIAN_CHARSET`** (see AGENTS "Encoding").
-- Only these colors (all in the Windows 20-color static palette) or `GetSysColor`.
+- Only these colors (all in the Windows 20-color static palette) or `GetSysColor`;
+  in 16-color mode only the fallback above.
 - Composer at the bottom: multi-line EDIT, 3 text lines high, `Send` button to its
   right (becomes `Stop` while generating). Status line under it, drawn by the main
   window: e.g. `Ready · 192.168.1.10:8080` / `Generating… 312 chars` /
@@ -648,8 +658,13 @@ pub fn get_model(t: &Target, out: &mut [u8], timeout_ms: u32) -> Result<usize, N
   `unsafe extern "system" fn(*mut c_void) -> u32`.
 - Resolve: `inet_addr`, else `gethostbyname`.
 - Connect: non-blocking (`ioctlsocket FIONBIO`) + `select` for writability in
-  200 ms slices up to 5 s, checking the cancel flag; then back to blocking.
-- Send header (built with `http::build_request`) then body, looping on partial `send`.
+  200 ms slices up to 15 s (dial-up PPP links are slow), checking the cancel
+  flag. The socket stays non-blocking for the rest of the request.
+- Send header (built with `http::build_request`) then body: `select` for
+  writability in 200 ms slices, `send` what fits, loop on partial sends, check
+  the cancel flag every slice. Timeout only when **no byte** was sent for 60 s —
+  a 200 KB chat history takes over a minute at 28.8k, so a total send timeout
+  would be wrong.
 - Receive: `select` 200 ms slices; idle timeout 120 s, but first-byte timeout
   600 s (prompt processing on a big model is slow). `recv` into a 4 KB buffer
   owned by the job (heap) → `HttpResp::feed`. Status ≠ 200: collect up to 2 KB of
@@ -845,7 +860,7 @@ progress log.
   conversion on fill/read, `RUSSIAN_CHARSET` font set in `WM_INITDIALOG`),
   Temperature (text, `rt::fixed2_to_x100`, clamp 0–2.00), Max tokens (1–32768),
   History chars (1000–200000), Font size (combo 8/9/10/12), buttons
-  `Test connection` (calls `net::get_model` with 5 s timeout, wait cursor, then
+  `Test connection` (calls `net::get_model` with 15 s timeout (dial-up), wait cursor, then
   `MessageBoxA` "Connected. Model: …" or the error text — both converted UTF-8 →
   CP1251), OK, Cancel. Invalid values → `MessageBoxA` and keep the dialog open.
   OK → `settings::save`, `chatview::set_font_pt`, update status.
@@ -985,19 +1000,22 @@ note the result).
    run it (agents cannot run a real Win98).
 
 **Manual Win98 checklist (for the human):**
-- VM: 86Box/PCem (i486DX2-66 or 486SX for the minimum; Pentium MMX 233 or
-  Pentium II 300 for comfort; 32 MB RAM) or
+- VM: 86Box/PCem — **minimum machine**: 486DX-66, 24 MB RAM, VGA 640×480×16
+  colors; comfort: Pentium MMX 233 or Pentium II 300, 32 MB RAM — or
   `qemu-system-i386 -cpu pentium2 -m 32 -vga cirrus -hda win98.img`. With QEMU
   user networking, the Linux host is `10.0.2.2` → run llama-server with
   `--host 0.0.0.0`. Transfer the EXE on an ISO: `genisoimage -o w.iso build/winllm98.exe`.
 - [ ] Starts on Win98 SE without "requires a newer version of Windows", missing-DLL
       or "illegal operation" errors
-- [ ] 1024×768 at 256 colors: readable, bubbles visible; 640×480 still usable
+- [ ] 1024×768 at 256 colors: readable, bubbles visible
+- [ ] 640×480 at 16 colors (minimum): window, dialogs, composer fit; all text readable
+- [ ] Minimum machine (486DX-66, 24 MB): starts, streams, scrolls without swapping storms
+- [ ] Over Dial-Up Networking (PPP, or a throttled link ≈ 28.8k): long chat sends, streams, Stop works
 - [ ] Settings → Test connection shows the model name
 - [ ] Streaming is smooth, UI responsive (move/resize window while generating)
 - [ ] Stop works mid-stream; Esc works
 - [ ] Kill llama-server mid-stream → error message, app keeps working
-- [ ] Wrong host → error within ~5 s, no hang
+- [ ] Wrong host → error within ~15 s, no hang
 - [ ] 30-turn conversation: scrolling stays fast; System Monitor memory stays flat-ish
 - [ ] Russian Win98 (or English + Multilanguage Support): a reply in Russian,
       Ukrainian (Ґ Є І Ї) and Belarusian (Ў) renders correctly in the chat, title
