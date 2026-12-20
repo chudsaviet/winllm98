@@ -432,6 +432,12 @@ re-reading and repairing code from memory.
   `stepN wip: <summary>` for milestones inside a step. Summary ≤ 72 chars,
   imperative ("add jsonr parser with tests"). If the commit adds an entry to
   `tools/win98_imports.txt`, the body must say why the function exists on Win98.
+- **Mark local-LLM commits:** if you are a locally run model (e.g. via
+  llama.cpp, Ollama, LM Studio) and you wrote most of the commit's changes, end
+  the message with the trailer `Local-LLM: <model name and quantization>` (e.g.
+  `Local-LLM: Qwen3-Coder-30B-A3B Q4_K_M`), after a blank line and before any
+  other trailers. This makes such commits easy to find and review
+  (`git log --grep='^Local-LLM:'`). Hosted/cloud agents do not add it.
 - **Stage explicitly:** `git add <paths>` for the files you changed, then
   `git status --short` to check. Never commit `build/`, `target/`, logs, INI files
   with API keys, screenshots or other generated files.
