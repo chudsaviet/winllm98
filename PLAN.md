@@ -41,7 +41,7 @@ that must pass). Tick the checkbox when a step is green.
 - Two crates: `llmcore` (pure, safe, host-tested logic) and `winllm98` (Win32 shell).
 - All text in memory is UTF-8 (`&[u8]` / `Buf`). GDI draws with `ExtTextOutA`
   after converting ≤ 512-byte pieces to **CP1251** in a stack buffer, with
-  `RUSSIAN_CHARSET` fonts.
+  `CYRILLIC_CHARSET` fonts (Windows' `RUSSIAN_CHARSET`, value 204).
 - The worker coalesces tokens: it posts `WM_NET_DATA` only when no previous
   notification is still pending (`AtomicBool::swap`), so a slow P-II UI is never
   flooded.
@@ -76,7 +76,7 @@ that must pass). Tick the checkbox when a step is green.
 - **Error message**: dark red `RGB(128,0,0)` text on cream, prefix "Error: ".
 - Message gap: 10 px. Fonts: body `Tahoma` (Windows falls back to MS Sans Serif),
   size from settings (default 9 pt); bold variant; code `Courier New`; label 8 pt.
-  **Every font `RUSSIAN_CHARSET`** (see AGENTS "Encoding").
+  **Every font `CYRILLIC_CHARSET`** (see AGENTS "Encoding").
 - Only these colors (all in the Windows 20-color static palette) or `GetSysColor`;
   in 16-color mode only the fallback above.
 - Composer at the bottom: multi-line EDIT, 3 text lines high, `Send` button to its
@@ -783,7 +783,7 @@ UI thread. Document this at the `create` call.)
   UTF-8 byte offsets into the text or think buffer). Total document height = sum
   of heights + gaps. All `Vec` growth via `try_reserve`; on failure stop laying
   out that message and show what fits.
-- **Fonts:** `CreateFontA(..., RUSSIAN_CHARSET, OUT_DEFAULT_PRECIS,
+- **Fonts:** `CreateFontA(..., CYRILLIC_CHARSET, OUT_DEFAULT_PRECIS,
   CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH|FF_SWISS, b"Tahoma\0")`
   (and `FF_MODERN` `b"Courier New\0"` for code). Height = `-MulDiv(pt,
   GetDeviceCaps(LOGPIXELSY), 72)` computed with integer math (no `MulDiv` import
@@ -836,7 +836,7 @@ progress log.
   background, sunken edge via two lines). Minimum window size 400×300
   (`WM_GETMINMAXINFO`).
 - Composer EDIT: `ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL`,
-  `EM_LIMITTEXT` 16000, font: the body font (`RUSSIAN_CHARSET`) via `WM_SETFONT`
+  `EM_LIMITTEXT` 16000, font: the body font (`CYRILLIC_CHARSET`) via `WM_SETFONT`
   so Cyrillic typed with a Russian/Ukrainian/Belarusian layout displays correctly.
   Subclass it (`SetWindowLongA(GWL_WNDPROC)`, old proc stored in a `UiCell`, called
   with `CallWindowProcA`): Enter without Shift → send; Esc → stop; PgUp/PgDn →
@@ -858,7 +858,7 @@ progress log.
 - Settings→Server… opens the `IDD_SETTINGS` dialog (`DialogBoxParamA`, dialog
   proc `unsafe extern "system" fn`): Host, Port, API key, Model (blank = server
   default), System prompt (multi-line EDIT, `\r\n` ↔ `\n`, **UTF-8 ↔ CP1251**
-  conversion on fill/read, `RUSSIAN_CHARSET` font set in `WM_INITDIALOG`),
+  conversion on fill/read, `CYRILLIC_CHARSET` font set in `WM_INITDIALOG`),
   Temperature (text, `rt::fixed2_to_x100`, clamp 0–2.00), Max tokens (1–32768),
   History chars (1000–200000), Font size (combo 8/9/10/12), buttons
   `Test connection` (calls `net::get_model` with 5 s timeout, wait cursor, then

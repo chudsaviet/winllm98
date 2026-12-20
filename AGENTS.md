@@ -274,9 +274,11 @@ build/ target/     output (git-ignored)
   never the Windows NLS functions (they only work if the code page is installed). Code points not in the code page become `?`;
   invalid UTF-8 becomes `?`. One display byte = one code point, which keeps the
   byte ↔ UTF-8-offset mapping in the chat view trivial.
-- **All fonts** are created with `lfCharSet = RUSSIAN_CHARSET` (204), including the composer EDIT and dialog controls
-  (`WM_SETFONT`), so Cyrillic glyphs are picked even on an English Win98 that has
-  Cyrillic support installed.
+- **All fonts** are created with `lfCharSet = CYRILLIC_CHARSET` (value 204 —
+  Windows' name for this constant is `RUSSIAN_CHARSET`; we call it the
+  **Cyrillic charset** after the script, not a language), including the composer
+  EDIT and dialog controls (`WM_SETFONT`), so Cyrillic glyphs are picked even on
+  an English Win98 that has Cyrillic support installed.
 - **Input:** text read from EDIT controls is treated as CP1251 bytes and
   converted with `cp1251::to_utf8`. Typing Cyrillic needs a Russian/Ukrainian/
   Belarusian keyboard layout in Windows; on a Russian Win98 it just works.
@@ -317,7 +319,7 @@ build/ target/     output (git-ignored)
   `cp1251::to_utf8`. Characters outside the code page cannot be typed; accepted.
 - Emoji, CJK, Greek etc. from the model are shown as `?`. Do not try to fix this.
 - If Cyrillic shows as `Ð¿Ñ€Ð¸...` you are drawing raw UTF-8; if it shows as
-  `ïðèâåò` the font charset is wrong (not `RUSSIAN_CHARSET`).
+  `ïðèâåò` the font charset is wrong (not the Cyrillic charset, 204).
 - Wine: Cyrillic rendering needs a font with Cyrillic glyphs (Wine's built-in
   Tahoma has them). Don't rely on Wine's ANSI code page for the `/autotest:`
   command line — e2e Cyrillic cases use ASCII trigger words.
@@ -346,7 +348,7 @@ Where to look (all under `documentation/win32/desktop-src/`):
 | Topic | Directory |
 |---|---|
 | Windows, window classes, messages, message loop, timers | `winmsg/` |
-| Painting, DCs, fonts, text output (`ExtTextOut`, `RUSSIAN_CHARSET`), brushes, scrolling | `gdi/` |
+| Painting, DCs, fonts, text output (`ExtTextOut`, `CYRILLIC_CHARSET`), brushes, scrolling | `gdi/` |
 | EDIT, scroll bars, buttons, other standard controls | `Controls/` |
 | Dialog boxes, dialog templates | `dlgbox/` |
 | Menus, accelerators, resources (`.rc`) | `menurc/` |
@@ -363,7 +365,7 @@ How to search without flooding your context:
 
 ```sh
 grep -rli 'WM_MOUSEWHEEL' documentation/win32/desktop-src/winmsg | head
-grep -rn  'RUSSIAN_CHARSET' documentation/win32/desktop-src/gdi | head
+grep -rn  'RUSSIAN_CHARSET' documentation/win32/desktop-src/gdi | head  # MS docs use Windows' spelling
 sed -n '1,80p' documentation/win32/desktop-src/gdi/about-text-output.md
 ```
 
