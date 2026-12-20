@@ -20,6 +20,8 @@ modern LLM chat UI (message bubbles, streaming tokens, Stop button, Enter to sen
 network stack**, and the app must be fully usable on it:
 486DX 66 MHz, 24 MB RAM, VGA 640×480 in 16 colors, Microsoft TCP/IP over
 **Ethernet** (NIC) **or Dial-Up Networking** (PPP over a 28.8–56k modem).
+A dial-up link is assumed to be already connected when the app is used: the app
+never dials or waits for dialing.
 Source: https://en.wikipedia.org/wiki/Windows_98 ("System requirements").
 
 Targets (treat these as requirements):

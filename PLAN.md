@@ -658,8 +658,9 @@ pub fn get_model(t: &Target, out: &mut [u8], timeout_ms: u32) -> Result<usize, N
   `unsafe extern "system" fn(*mut c_void) -> u32`.
 - Resolve: `inet_addr`, else `gethostbyname`.
 - Connect: non-blocking (`ioctlsocket FIONBIO`) + `select` for writability in
-  200 ms slices up to 15 s (dial-up PPP links are slow), checking the cancel
-  flag. The socket stays non-blocking for the rest of the request.
+  200 ms slices up to 5 s, checking the cancel flag. A dial-up link is assumed
+  to be **already connected**: we never wait for (or trigger) dialing, so no
+  extra connect time is budgeted for it. The socket stays non-blocking for the rest of the request.
 - Send header (built with `http::build_request`) then body: `select` for
   writability in 200 ms slices, `send` what fits, loop on partial sends, check
   the cancel flag every slice. Timeout only when **no byte** was sent for 60 s —
@@ -860,7 +861,7 @@ progress log.
   conversion on fill/read, `RUSSIAN_CHARSET` font set in `WM_INITDIALOG`),
   Temperature (text, `rt::fixed2_to_x100`, clamp 0–2.00), Max tokens (1–32768),
   History chars (1000–200000), Font size (combo 8/9/10/12), buttons
-  `Test connection` (calls `net::get_model` with 15 s timeout (dial-up), wait cursor, then
+  `Test connection` (calls `net::get_model` with 5 s timeout, wait cursor, then
   `MessageBoxA` "Connected. Model: …" or the error text — both converted UTF-8 →
   CP1251), OK, Cancel. Invalid values → `MessageBoxA` and keep the dialog open.
   OK → `settings::save`, `chatview::set_font_pt`, update status.
@@ -1015,7 +1016,7 @@ note the result).
 - [ ] Streaming is smooth, UI responsive (move/resize window while generating)
 - [ ] Stop works mid-stream; Esc works
 - [ ] Kill llama-server mid-stream → error message, app keeps working
-- [ ] Wrong host → error within ~15 s, no hang
+- [ ] Wrong host → error within ~5 s, no hang
 - [ ] 30-turn conversation: scrolling stays fast; System Monitor memory stays flat-ish
 - [ ] Russian Win98 (or English + Multilanguage Support): a reply in Russian,
       Ukrainian (Ґ Є І Ї) and Belarusian (Ў) renders correctly in the chat, title

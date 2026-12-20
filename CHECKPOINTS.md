@@ -63,7 +63,7 @@ quirks found, size numbers. One line each.)
 - Toolchain: pinned `nightly-2026-12-18` in `rust-toolchain.toml` (user chose pinned nightly over stable 2026-12-19: stable 1.100.1 lacks build-std/JSON targets and forbids `-sse2` on i686). `setup.sh` reads the pin from that file. Bump only with a PLAN.md note.
 - EXE size: unwind tables must stay off (`requires-uwtable: false` + `-Cforce-unwind-tables=no`): GNU ld keeps every function `.eh_frame` refers to, so `--gc-sections` freed nothing (130 KB → 5 KB).
 - CPU target (user decision 2026-12-19): minimum **i486 / 486SX**, no x87/MMX/SSE. Spec: `cpu=i486`, `features=-mmx,-sse,-sse2,+soft-float`, `rustc-abi=softfloat`, `max-atomic-width=32`. A future-incompat warning about `avx2` in core's portable-simd is harmless (dead, runtime-gated code).
-- Minimum system (user decision 2026-12-19) = Win98 SE minimum + network: 486DX-66, 24 MB RAM, VGA 640×480×16 colors, Ethernet or dial-up PPP. Hence: 16-color fallback palette, connect timeout 15 s, progress-based cancellable send (AGENTS targets, PLAN design + net step).
+- Minimum system (user decision 2026-12-19) = Win98 SE minimum + network: 486DX-66, 24 MB RAM, VGA 640×480×16 colors, Ethernet or dial-up PPP. Dial-up is assumed already connected (no dialing wait; connect timeout stays 5 s). Hence: 16-color fallback palette, progress-based cancellable send (AGENTS targets, PLAN design + net step).
 - `documentation/win32` = shallow submodule of MicrosoftDocs/win32 (Win32 guides; see AGENTS.md). Init: `git submodule update --init --depth 1`.
 
 ## History
